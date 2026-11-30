@@ -1,10 +1,16 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,6 +63,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -72,17 +79,20 @@ import com.example.data.SampleCatalog
 import com.example.data.SmartReminderItem
 import com.example.data.UserProfile
 import com.example.ui.components.AiGlowCard
+import com.example.ui.components.Animated3dEntrance
 import com.example.ui.components.CosmicBackground
 import com.example.ui.components.ExpandableAiCard
 import com.example.ui.components.MiniSparkline
 import com.example.ui.components.NeuralVoiceWave
 import com.example.ui.components.PulsingOrbRing
+import com.example.ui.components.ShimmerGradientButton
 import com.example.ui.components.StatusDot
 import com.example.ui.components.WellnessArcGauge
 import com.example.ui.theme.AiThemeColors
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.VioletPrimary
 import java.util.Calendar
+import java.util.Locale
 
 // SCREEN 04: MAIN AI DASHBOARD
 @OptIn(ExperimentalMaterial3Api::class)
@@ -230,114 +240,92 @@ fun MainDashboardScreen(
 
             // 2. HERO AI PERSONAL COACH 3D COCKPIT CARD (WITH 3D GYROSCOPIC ORBITAL AVATAR)
             item {
-                AiGlowCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("main_ai_coach_card"),
-                    highlightBorder = true
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                Animated3dEntrance(delayMillis = 40) {
+                    AiGlowCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("main_ai_coach_card"),
+                        highlightBorder = true
                     ) {
-                        PulsingOrbRing(size = 88.dp) {
-                            Image(
-                                painter = painterResource(id = R.drawable.img_ai_coach_avatar),
-                                contentDescription = "Your Personal AI Coach",
-                                modifier = Modifier
-                                    .size(62.dp)
-                                    .shadow(8.dp, CircleShape, spotColor = VioletPrimary.copy(alpha = 0.45f))
-                                    .clip(CircleShape)
-                                    .border(1.5.dp, Color.White.copy(alpha = 0.85f), CircleShape),
-                                contentScale = ContentScale.Crop
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                StatusDot(online = true, label = "AI Status: Ready")
-                                NeuralVoiceWave(modifier = Modifier.width(56.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            PulsingOrbRing(size = 88.dp) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.img_ai_coach_avatar),
+                                    contentDescription = "Your Personal AI Coach",
+                                    modifier = Modifier
+                                        .size(62.dp)
+                                        .shadow(8.dp, CircleShape, spotColor = VioletPrimary.copy(alpha = 0.45f))
+                                        .clip(CircleShape)
+                                        .border(1.5.dp, Color.White.copy(alpha = 0.85f), CircleShape),
+                                    contentScale = ContentScale.Crop
+                                )
                             }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "Your Personal AI Coach",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "Synced with your habits, sleep rhythm, and daily goals.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    val quickPrompts = listOf(
-                        "Plan my day" to "Create my daily routine.",
-                        "Energy boost" to "Analyze my lifestyle.",
-                        "Sleep check" to "What should I improve?"
-                    )
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(quickPrompts) { (chipLabel, prompt) ->
-                            Surface(
-                                shape = RoundedCornerShape(99.dp),
-                                color = aiColors.chipSurface,
-                                border = BorderStroke(1.dp, aiColors.accentViolet.copy(alpha = 0.32f)),
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(99.dp))
-                                    .clickable {
-                                        onQuickAskAi(prompt)
-                                        onNavigate("ai_chat")
-                                    }
-                            ) {
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    StatusDot(online = true, label = "AI Status: Ready")
+                                    NeuralVoiceWave(modifier = Modifier.width(56.dp))
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = chipLabel,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = aiColors.accentBlue,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                    text = "Your Personal AI Coach",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "Synced with your habits, sleep rhythm, and daily goals.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
-                    }
 
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp)
-                            .shadow(
-                                elevation = 10.dp,
-                                shape = RoundedCornerShape(16.dp),
-                                spotColor = ElectricBlue.copy(alpha = 0.45f)
-                            )
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Brush.linearGradient(listOf(ElectricBlue, VioletPrimary)))
-                            .clickable { onNavigate("ai_chat") }
-                            .testTag("ask_anything_button"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Rounded.AutoAwesome,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Ask Anything",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = Color.White,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        val quickPrompts = listOf(
+                            "Plan my day" to "Create my daily routine.",
+                            "Energy boost" to "Analyze my lifestyle.",
+                            "Sleep check" to "What should I improve?"
+                        )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(quickPrompts) { (chipLabel, prompt) ->
+                                Surface(
+                                    shape = RoundedCornerShape(99.dp),
+                                    color = aiColors.chipSurface,
+                                    border = BorderStroke(1.dp, aiColors.accentViolet.copy(alpha = 0.32f)),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(99.dp))
+                                        .clickable {
+                                            onQuickAskAi(prompt)
+                                            onNavigate("ai_chat")
+                                        }
+                                ) {
+                                    Text(
+                                        text = chipLabel,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = aiColors.accentBlue,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                    )
+                                }
+                            }
                         }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+                        ShimmerGradientButton(
+                            text = "Ask Anything",
+                            icon = Icons.Rounded.AutoAwesome,
+                            onClick = { onNavigate("ai_chat") },
+                            modifier = Modifier.fillMaxWidth(),
+                            testTag = "ask_anything_button"
+                        )
                     }
                 }
             }
@@ -390,7 +378,7 @@ fun MainDashboardScreen(
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 MiniStatusBadge("Mood: ${latestMood?.mood ?: "Focused"}", aiColors.accentCyan)
-                                MiniStatusBadge("${waterMl / 1000f}L Water", aiColors.accentEmerald)
+                                MiniStatusBadge(String.format(Locale.US, "%.2fL Water", waterMl / 1000f), aiColors.accentEmerald)
                             }
                         }
                     }
@@ -768,19 +756,39 @@ private fun QuickModuleTile(
 ) {
     val aiColors = AiThemeColors
     val shape = RoundedCornerShape(18.dp)
-    Surface(
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val tileScale by animateFloatAsState(
+        targetValue = if (pressed) 0.96f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "moduleTileScale"
+    )
+
+    Box(
         modifier = modifier
+            .graphicsLayer {
+                scaleX = tileScale
+                scaleY = tileScale
+                rotationX = if (pressed) 3f else 0f
+                translationY = if (pressed) 2f else 0f
+                cameraDistance = 12f * density
+            }
             .shadow(
-                elevation = 6.dp,
+                elevation = if (pressed) 3.dp else 8.dp,
                 shape = shape,
-                ambientColor = accent.copy(alpha = 0.18f),
-                spotColor = accent.copy(alpha = 0.22f)
+                ambientColor = accent.copy(alpha = 0.20f),
+                spotColor = accent.copy(alpha = 0.25f)
             )
+            .background(aiColors.cardBevelBottom.copy(alpha = if (aiColors.isDark) 0.85f else 0.72f), shape)
+            .padding(bottom = if (pressed) 1.dp else 3.dp)
             .clip(shape)
-            .clickable(onClick = onClick),
-        shape = shape,
-        color = aiColors.cardTop,
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.30f))
+            .background(Brush.verticalGradient(listOf(aiColors.cardTop, aiColors.cardBottom)), shape)
+            .border(1.dp, accent.copy(alpha = 0.32f), shape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),

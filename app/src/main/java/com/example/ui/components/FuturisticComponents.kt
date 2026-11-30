@@ -13,6 +13,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,6 +46,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -64,6 +67,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -76,9 +80,43 @@ import com.example.ui.theme.CyanBright
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.VioletBright
 import com.example.ui.theme.VioletPrimary
+import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+
+@Composable
+fun Animated3dEntrance(
+    delayMillis: Int = 0,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (delayMillis > 0) delay(delayMillis.toLong())
+        visible = true
+    }
+    val progress by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = spring(
+            dampingRatio = 0.78f,
+            stiffness = Spring.StiffnessLow
+        ),
+        label = "entrance3d"
+    )
+    Box(
+        modifier = modifier.graphicsLayer {
+            alpha = progress.coerceIn(0f, 1f)
+            translationY = (1f - progress) * 28f
+            rotationX = (1f - progress) * 7f
+            scaleX = 0.96f + 0.04f * progress
+            scaleY = 0.96f + 0.04f * progress
+            cameraDistance = 14f * density
+        }
+    ) {
+        content()
+    }
+}
 
 @Composable
 fun CosmicBackground(
@@ -105,55 +143,55 @@ fun CosmicBackground(
             .fillMaxSize()
             .background(bgColor)
             .drawBehind {
-                val dx1 = cos(drift) * size.width * 0.04f
-                val dy1 = sin(drift) * size.height * 0.025f
-                val dx2 = sin(drift) * size.width * 0.04f
-                val dy2 = cos(drift) * size.height * 0.03f
+                val dx1 = cos(drift) * size.width * 0.05f
+                val dy1 = sin(drift) * size.height * 0.03f
+                val dx2 = sin(drift) * size.width * 0.045f
+                val dy2 = cos(drift) * size.height * 0.035f
 
                 // Drifting Electric Blue aurora sphere
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            ElectricBlue.copy(alpha = if (isDark) 0.24f else 0.14f),
+                            ElectricBlue.copy(alpha = if (isDark) 0.24f else 0.16f),
                             Color.Transparent
                         ),
-                        center = Offset(size.width * 0.88f + dx1, size.height * 0.07f + dy1),
-                        radius = size.width * 0.88f
+                        center = Offset(size.width * 0.88f + dx1, size.height * 0.06f + dy1),
+                        radius = size.width * 0.92f
                     )
                 )
                 // Drifting Violet nebula sphere
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            VioletPrimary.copy(alpha = if (isDark) 0.20f else 0.12f),
+                            VioletPrimary.copy(alpha = if (isDark) 0.20f else 0.13f),
                             Color.Transparent
                         ),
-                        center = Offset(size.width * 0.08f + dx2, size.height * 0.34f + dy2),
-                        radius = size.width * 0.78f
+                        center = Offset(size.width * 0.06f + dx2, size.height * 0.34f + dy2),
+                        radius = size.width * 0.82f
                     )
                 )
                 // Lower-right soft Cyan radiance
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            CyanBright.copy(alpha = if (isDark) 0.12f else 0.10f),
+                            CyanBright.copy(alpha = if (isDark) 0.12f else 0.12f),
                             Color.Transparent
                         ),
-                        center = Offset(size.width * 0.84f - dx1, size.height * 0.80f - dy2),
-                        radius = size.width * 0.72f
+                        center = Offset(size.width * 0.85f - dx1, size.height * 0.82f - dy2),
+                        radius = size.width * 0.76f
                     )
                 )
 
                 // Subtle 3D spatial grid dots
                 val step = 36.dp.toPx()
-                val dotColor = if (isDark) Color.White.copy(alpha = 0.03f) else ElectricBlue.copy(alpha = 0.06f)
+                val dotColor = if (isDark) Color.White.copy(alpha = 0.03f) else ElectricBlue.copy(alpha = 0.065f)
                 var y = step
                 while (y < size.height) {
                     var x = step * 0.6f
                     while (x < size.width) {
                         drawCircle(
                             color = dotColor,
-                            radius = 1.1.dp.toPx(),
+                            radius = 1.15.dp.toPx(),
                             center = Offset(x, y)
                         )
                         x += step
@@ -179,7 +217,7 @@ fun AiGlowCard(
     val pressed by interactionSource.collectIsPressedAsState()
 
     val pressScale by animateFloatAsState(
-        targetValue = if (pressed && onClick != null) 0.975f else 1f,
+        targetValue = if (pressed && onClick != null) 0.972f else 1f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -187,9 +225,14 @@ fun AiGlowCard(
         label = "card3dPressScale"
     )
     val tiltX by animateFloatAsState(
-        targetValue = if (pressed && onClick != null) 2.5f else 0f,
+        targetValue = if (pressed && onClick != null) 3.2f else 0f,
         animationSpec = spring(stiffness = Spring.StiffnessMedium),
         label = "card3dTilt"
+    )
+    val pressOffsetY by animateFloatAsState(
+        targetValue = if (pressed && onClick != null) 3f else 0f,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "card3dPressDepth"
     )
 
     val borderShimmer = if (highlightBorder) {
@@ -205,19 +248,19 @@ fun AiGlowCard(
         )
         Brush.linearGradient(
             colors = listOf(
-                aiColors.accentCyan.copy(alpha = 0.85f),
+                aiColors.accentCyan.copy(alpha = 0.9f),
                 aiColors.accentBlue,
-                aiColors.accentViolet.copy(alpha = 0.9f),
-                aiColors.accentCyan.copy(alpha = 0.75f)
+                aiColors.accentViolet.copy(alpha = 0.92f),
+                aiColors.accentCyan.copy(alpha = 0.78f)
             ),
-            start = Offset(phase * 300f, 0f),
-            end = Offset(600f + phase * 300f, 400f)
+            start = Offset(phase * 280f, 0f),
+            end = Offset(580f + phase * 280f, 380f)
         )
     } else {
         Brush.verticalGradient(
             listOf(
                 aiColors.specularRim,
-                aiColors.cardBorder.copy(alpha = if (aiColors.isDark) 0.55f else 0.9f)
+                aiColors.cardBorder.copy(alpha = if (aiColors.isDark) 0.55f else 0.95f)
             )
         )
     }
@@ -232,39 +275,152 @@ fun AiGlowCard(
         )
     }
 
-    val elevation = if (highlightBorder) 14.dp else 7.dp
+    val elevation = if (highlightBorder) 16.dp else 9.dp
     val clickableMod = if (onClick != null) {
         Modifier
             .clip(shape)
             .clickable(
                 interactionSource = interactionSource,
-                indication = null,
+                indication = LocalIndication.current,
                 onClick = onClick
             )
     } else {
         Modifier.clip(shape)
     }
 
-    Column(
+    Box(
         modifier = modifier
             .graphicsLayer {
                 scaleX = pressScale
                 scaleY = pressScale
                 rotationX = tiltX
+                translationY = pressOffsetY
                 cameraDistance = 12f * density
             }
             .shadow(
                 elevation = elevation,
                 shape = shape,
-                ambientColor = aiColors.shadowTint.copy(alpha = if (aiColors.isDark) 0.55f else 0.20f),
-                spotColor = aiColors.shadowTint.copy(alpha = if (aiColors.isDark) 0.65f else 0.24f)
+                ambientColor = aiColors.shadowTint.copy(alpha = if (aiColors.isDark) 0.55f else 0.22f),
+                spotColor = aiColors.shadowTint.copy(alpha = if (aiColors.isDark) 0.65f else 0.26f)
             )
+            // 3D Sculpted bottom bevel lip
+            .background(aiColors.cardBevelBottom.copy(alpha = if (aiColors.isDark) 0.85f else 0.72f), shape)
+            .padding(bottom = if (pressed && onClick != null) 1.dp else 3.5.dp)
             .then(clickableMod)
             .background(containerBrush, shape)
+            .drawWithContent {
+                drawContent()
+                // Glossy top specular light sheen
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = if (aiColors.isDark) 0.08f else 0.65f),
+                            Color.Transparent
+                        ),
+                        startY = 0f,
+                        endY = size.height * 0.22f
+                    ),
+                    cornerRadius = CornerRadius(24.dp.toPx(), 24.dp.toPx())
+                )
+            }
             .border(width = if (highlightBorder) 1.5.dp else 1.dp, brush = borderShimmer, shape = shape)
-            .padding(18.dp),
-        content = content
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+            content = content
+        )
+    }
+}
+
+@Composable
+fun ShimmerGradientButton(
+    text: String,
+    icon: ImageVector? = null,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    testTag: String? = null
+) {
+    val shape = RoundedCornerShape(16.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.97f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "shimmerBtnScale"
     )
+    val transition = rememberInfiniteTransition(label = "btnShimmer")
+    val shimmerX by transition.animateFloat(
+        initialValue = -0.4f,
+        targetValue = 1.4f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2600, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "shimmerX"
+    )
+
+    val taggedModifier = if (testTag != null) modifier.testTag(testTag) else modifier
+
+    Box(
+        modifier = taggedModifier
+            .height(52.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                translationY = if (pressed) 2f else 0f
+            }
+            .shadow(
+                elevation = if (pressed) 4.dp else 12.dp,
+                shape = shape,
+                spotColor = ElectricBlue.copy(alpha = 0.5f),
+                ambientColor = VioletPrimary.copy(alpha = 0.35f)
+            )
+            .background(Color(0xFF1D4ED8), shape)
+            .padding(bottom = if (pressed) 1.dp else 3.dp)
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(ElectricBlue, VioletPrimary)))
+            .drawBehind {
+                val bandW = size.width * 0.35f
+                val startX = shimmerX * size.width
+                drawRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            Color.White.copy(alpha = 0.24f),
+                            Color.Transparent
+                        ),
+                        start = Offset(startX - bandW, 0f),
+                        end = Offset(startX + bandW, size.height)
+                    )
+                )
+            }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.titleSmall,
+                color = Color.White,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+    }
 }
 
 @Composable
@@ -305,18 +461,18 @@ fun WellnessArcGauge(
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        aiColors.accentCyan.copy(alpha = glowAlpha * 0.5f),
+                        aiColors.accentCyan.copy(alpha = glowAlpha * 0.55f),
                         aiColors.accentBlue.copy(alpha = 0.08f),
                         Color.Transparent
                     ),
                     center = Offset(centerPt.x * 0.85f, centerPt.y * 0.8f),
-                    radius = this.size.minDimension * 0.42f
+                    radius = this.size.minDimension * 0.43f
                 )
             )
 
             // Track arc
             drawArc(
-                color = aiColors.cardBorder.copy(alpha = 0.55f),
+                color = aiColors.cardBorder.copy(alpha = 0.6f),
                 startAngle = 140f,
                 sweepAngle = 260f,
                 useCenter = false,
@@ -344,13 +500,13 @@ fun WellnessArcGauge(
                 centerPt.y + (rx * sin(tipRad)).toFloat()
             )
             drawCircle(
-                color = aiColors.accentCyan.copy(alpha = 0.35f),
-                radius = 7.dp.toPx(),
+                color = aiColors.accentCyan.copy(alpha = 0.4f),
+                radius = 7.5.dp.toPx(),
                 center = tipOffset
             )
             drawCircle(
                 color = Color.White,
-                radius = 3.2.dp.toPx(),
+                radius = 3.4.dp.toPx(),
                 center = tipOffset
             )
         }
@@ -390,7 +546,7 @@ fun NeuralVoiceWave(
         val barWidth = 3.dp.toPx()
         val gap = (size.width - barCount * barWidth) / (barCount - 1).coerceAtLeast(1)
         for (i in 0 until barCount) {
-            val amp = 0.32f + 0.68f * ((sin(phase + i * 0.58f) + 1f) / 2f)
+            val amp = 0.30f + 0.70f * ((sin(phase + i * 0.58f) + 1f) / 2f)
             val h = size.height * amp
             val x = i * (barWidth + gap)
             val y = (size.height - h) / 2f
@@ -449,7 +605,7 @@ fun SubScreenTopBar(
             onClick = onBack,
             modifier = Modifier
                 .size(48.dp)
-                .shadow(4.dp, CircleShape, ambientColor = aiColors.shadowTint.copy(alpha = 0.2f))
+                .shadow(6.dp, CircleShape, ambientColor = aiColors.shadowTint.copy(alpha = 0.22f))
                 .clip(CircleShape)
                 .background(aiColors.cardTop)
                 .border(1.dp, aiColors.cardBorder, CircleShape)
@@ -497,7 +653,7 @@ fun PulsingOrbRing(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(9000, easing = LinearEasing),
+            animation = tween(8200, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "orbitAngle"
@@ -506,14 +662,14 @@ fun PulsingOrbRing(
         initialValue = 0f,
         targetValue = (2 * PI).toFloat(),
         animationSpec = infiniteRepeatable(
-            animation = tween(3400, easing = LinearEasing),
+            animation = tween(3200, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "floatPhase"
     )
     val pulse by infiniteTransition.animateFloat(
         initialValue = 0.90f,
-        targetValue = 1.05f,
+        targetValue = 1.06f,
         animationSpec = infiniteRepeatable(
             animation = tween(2200, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
@@ -521,7 +677,7 @@ fun PulsingOrbRing(
         label = "pulseScale"
     )
 
-    val floatOffsetY = sin(floatPhase) * 4f
+    val floatOffsetY = sin(floatPhase) * 4.5f
 
     Box(
         modifier = modifier
@@ -537,7 +693,7 @@ fun PulsingOrbRing(
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        aiColors.accentBlue.copy(alpha = 0.36f),
+                        aiColors.accentBlue.copy(alpha = 0.38f),
                         aiColors.accentViolet.copy(alpha = 0.22f),
                         Color.Transparent
                     )
@@ -545,7 +701,7 @@ fun PulsingOrbRing(
                 radius = radius
             )
 
-            // 3D Gyroscopic Ring 1 (tilted ellipse rotating clockwise)
+            // 3D Gyroscopic Ring 1
             withTransform({
                 rotate(degrees = orbitAngle, pivot = center)
                 scale(scaleX = 1f, scaleY = 0.42f, pivot = center)
@@ -556,13 +712,13 @@ fun PulsingOrbRing(
                     ),
                     radius = this.size.minDimension * 0.46f,
                     center = center,
-                    style = Stroke(width = 2.4.dp.toPx())
+                    style = Stroke(width = 2.5.dp.toPx())
                 )
             }
 
-            // 3D Gyroscopic Ring 2 (counter-tilted ellipse rotating counter-clockwise)
+            // 3D Gyroscopic Ring 2
             withTransform({
-                rotate(degrees = -orbitAngle * 0.7f + 58f, pivot = center)
+                rotate(degrees = -orbitAngle * 0.72f + 58f, pivot = center)
                 scale(scaleX = 0.44f, scaleY = 1f, pivot = center)
             }) {
                 drawCircle(
@@ -571,18 +727,27 @@ fun PulsingOrbRing(
                     ),
                     radius = this.size.minDimension * 0.45f,
                     center = center,
-                    style = Stroke(width = 2.dp.toPx())
+                    style = Stroke(width = 2.1.dp.toPx())
                 )
             }
 
-            // Orbiting glowing satellite node
-            val satRad = (orbitAngle * PI / 180.0)
-            val satPos = Offset(
-                center.x + (this.size.minDimension * 0.44f * cos(satRad)).toFloat(),
-                center.y + (this.size.minDimension * 0.20f * sin(satRad)).toFloat()
+            // Satellite node 1 (cyan)
+            val satRad1 = (orbitAngle * PI / 180.0)
+            val satPos1 = Offset(
+                center.x + (this.size.minDimension * 0.44f * cos(satRad1)).toFloat(),
+                center.y + (this.size.minDimension * 0.20f * sin(satRad1)).toFloat()
             )
-            drawCircle(color = aiColors.accentCyan.copy(alpha = 0.4f), radius = 6.dp.toPx(), center = satPos)
-            drawCircle(color = Color.White, radius = 2.6.dp.toPx(), center = satPos)
+            drawCircle(color = aiColors.accentCyan.copy(alpha = 0.45f), radius = 6.dp.toPx(), center = satPos1)
+            drawCircle(color = Color.White, radius = 2.6.dp.toPx(), center = satPos1)
+
+            // Satellite node 2 (violet counter-orbit)
+            val satRad2 = ((-orbitAngle * 0.85f + 120f) * PI / 180.0)
+            val satPos2 = Offset(
+                center.x + (this.size.minDimension * 0.22f * cos(satRad2)).toFloat(),
+                center.y + (this.size.minDimension * 0.43f * sin(satRad2)).toFloat()
+            )
+            drawCircle(color = aiColors.accentViolet.copy(alpha = 0.45f), radius = 5.dp.toPx(), center = satPos2)
+            drawCircle(color = Color.White, radius = 2.2.dp.toPx(), center = satPos2)
         }
         content()
     }
@@ -772,6 +937,14 @@ fun PersonalityRadarChart(
 ) {
     if (traits.size < 3) return
     val aiColors = AiThemeColors
+    var reveal by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { reveal = true }
+    val scaleFactor by animateFloatAsState(
+        targetValue = if (reveal) 1f else 0.15f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessLow),
+        label = "radarReveal"
+    )
+
     Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier = Modifier
@@ -820,7 +993,7 @@ fun PersonalityRadarChart(
                 val points = mutableListOf<Offset>()
                 traits.forEachIndexed { idx, trait ->
                     val angle = -PI / 2.0 + idx * stepAngle
-                    val r = maxRadius * trait.score.coerceIn(0.1f, 1f)
+                    val r = maxRadius * trait.score.coerceIn(0.1f, 1f) * scaleFactor
                     val pt = Offset(
                         center.x + (r * cos(angle)).toFloat(),
                         center.y + (r * sin(angle)).toFloat()
@@ -842,7 +1015,8 @@ fun PersonalityRadarChart(
                     style = Stroke(width = 2.6.dp.toPx())
                 )
                 points.forEach { pt ->
-                    drawCircle(color = aiColors.accentCyan, radius = 4.5.dp.toPx(), center = pt)
+                    drawCircle(color = aiColors.accentCyan.copy(alpha = 0.35f), radius = 7.dp.toPx(), center = pt)
+                    drawCircle(color = aiColors.accentCyan, radius = 4.2.dp.toPx(), center = pt)
                 }
             }
         }
@@ -879,6 +1053,14 @@ fun TrendLineChart(
     if (points.isEmpty()) return
     val aiColors = AiThemeColors
     val dotOuter = MaterialTheme.colorScheme.surface
+    var reveal by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { reveal = true }
+    val animProgress by animateFloatAsState(
+        targetValue = if (reveal) 1f else 0.1f,
+        animationSpec = tween(durationMillis = 850, easing = FastOutSlowInEasing),
+        label = "trendReveal"
+    )
+
     Column(modifier = modifier.fillMaxWidth()) {
         Canvas(
             modifier = Modifier
@@ -888,7 +1070,7 @@ fun TrendLineChart(
         ) {
             val stepX = if (points.size > 1) size.width / (points.size - 1) else size.width
             val coords = points.mapIndexed { idx, (_, value) ->
-                val norm = (value / maxVal).coerceIn(0f, 1f)
+                val norm = (value / maxVal).coerceIn(0f, 1f) * animProgress
                 Offset(
                     x = idx * stepX,
                     y = size.height - (norm * (size.height - 16f)) - 8f
@@ -961,6 +1143,14 @@ fun WeeklyBarChart(
 ) {
     if (bars.isEmpty()) return
     val aiColors = AiThemeColors
+    var reveal by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { reveal = true }
+    val growth by animateFloatAsState(
+        targetValue = if (reveal) 1f else 0.08f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessLow),
+        label = "barGrowth"
+    )
+
     Column(modifier = modifier.fillMaxWidth()) {
         Canvas(
             modifier = Modifier
@@ -969,23 +1159,32 @@ fun WeeklyBarChart(
                 .padding(horizontal = 6.dp, vertical = 4.dp)
         ) {
             val slotW = size.width / bars.size
-            val barW = slotW * 0.48f
+            val barW = slotW * 0.50f
             bars.forEachIndexed { idx, (_, value) ->
-                val norm = (value / maxVal).coerceIn(0.08f, 1f)
+                val norm = ((value / maxVal).coerceIn(0.08f, 1f)) * growth
                 val barH = norm * (size.height - 10f)
                 val x = idx * slotW + (slotW - barW) / 2f
                 val y = size.height - barH
+                // Track capsule
                 drawRoundRect(
                     color = aiColors.cardBorder.copy(alpha = 0.45f),
                     topLeft = Offset(x, 0f),
                     size = Size(barW, size.height),
                     cornerRadius = CornerRadius(14f, 14f)
                 )
+                // 3D glossy filled bar
                 drawRoundRect(
                     brush = Brush.verticalGradient(listOf(aiColors.accentCyan, aiColors.accentBlue, aiColors.accentViolet)),
                     topLeft = Offset(x, y),
                     size = Size(barW, barH),
                     cornerRadius = CornerRadius(14f, 14f)
+                )
+                // 3D Left specular rim highlight
+                drawRoundRect(
+                    color = Color.White.copy(alpha = 0.28f),
+                    topLeft = Offset(x + 2.dp.toPx(), y + 3.dp.toPx()),
+                    size = Size(barW * 0.24f, (barH - 6.dp.toPx()).coerceAtLeast(2f)),
+                    cornerRadius = CornerRadius(6f, 6f)
                 )
             }
         }

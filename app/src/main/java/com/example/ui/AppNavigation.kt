@@ -3,6 +3,9 @@ package com.example.ui
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -367,6 +370,8 @@ fun PersonalAiApp(
                     NavHost(
                         navController = navController,
                         startDestination = AppRoutes.HOME,
+                        enterTransition = { fadeIn(animationSpec = tween(220)) },
+                        exitTransition = { fadeOut(animationSpec = tween(180)) },
                         modifier = Modifier.weight(1f)
                     ) {
                         composable(AppRoutes.HOME) {
