@@ -1,0 +1,6 @@
+{
+  "name": "Personal AI",
+  "description": "AI Personal Intelligence mobile platform featuring a Personal AI Coach, wellness intelligence, fitness, nutrition, sleep, mood, daily routine, predictions, and progress reports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

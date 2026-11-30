@@ -1,0 +1,118 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Personal AI profile, onboarding preferences, goals, hydration state, and settings for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the user." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "email": { "type": "string", "description": "User email address." },
+        "ageGroup": { "type": "string", "description": "Selected age group." },
+        "preferredLanguage": { "type": "string", "description": "Preferred communication language." },
+        "dailyRoutine": { "type": "string", "description": "Daily routine pattern." },
+        "activityLevel": { "type": "string", "description": "Weekly physical activity level." },
+        "sleepSchedule": { "type": "string", "description": "Typical sleep window." },
+        "goals": { "type": "array", "description": "Selected personal goals (max 10)." },
+        "foodPreferences": { "type": "array", "description": "Dietary and meal preferences (max 10)." },
+        "exercisePreferences": { "type": "array", "description": "Preferred movement styles (max 10)." },
+        "learningStyle": { "type": "string", "description": "Preferred learning modality." },
+        "interests": { "type": "array", "description": "Personal interests (max 10)." },
+        "aiProfileSummary": { "type": "string", "description": "AI-generated personal intelligence summary." },
+        "aiPersonalizationConsent": { "type": "boolean", "description": "User consent for AI personalization." },
+        "onboardingCompleted": { "type": "boolean", "description": "Whether 5-step onboarding is complete." },
+        "darkModeEnabled": { "type": "boolean", "description": "Preferred dark theme toggle." },
+        "notificationsEnabled": { "type": "boolean", "description": "Smart reminders toggle." },
+        "waterTargetMl": { "type": "integer", "description": "Daily hydration target in ml." },
+        "waterIntakeMl": { "type": "integer", "description": "Today's logged hydration in ml." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "displayName", "onboardingCompleted", "aiPersonalizationConsent", "createdAt", "updatedAt"]
+    },
+    "DailyTask": {
+      "title": "DailyTask",
+      "description": "A scheduled daily life coach routine item or checklist goal.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Task or routine item title." },
+        "timeSlot": { "type": "string", "description": "Scheduled time slot label." },
+        "period": { "type": "string", "enum": ["Morning", "Afternoon", "Evening"], "description": "Time of day period." },
+        "category": { "type": "string", "description": "Domain category such as Movement, Learning, Mindfulness, or Productivity." },
+        "completed": { "type": "boolean", "description": "Completion state." },
+        "durationMin": { "type": "integer", "description": "Estimated duration in minutes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "title", "timeSlot", "period", "category", "completed", "durationMin", "createdAt", "updatedAt"]
+    },
+    "MoodLog": {
+      "title": "MoodLog",
+      "description": "Mental wellness mood check-in, stress/energy self-rating, and reflection journal entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "mood": { "type": "string", "enum": ["Calm", "Focused", "Energized", "Tired", "Stressed"], "description": "Selected mood tag." },
+        "stressLevel": { "type": "integer", "description": "Self-reported stress level 1-10." },
+        "energyLevel": { "type": "integer", "description": "Self-reported energy level 1-10." },
+        "journalNote": { "type": "string", "description": "Personal reflection text." },
+        "dateLabel": { "type": "string", "description": "Display date label." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "mood", "stressLevel", "energyLevel", "journalNote", "dateLabel", "createdAt", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Logged fitness, mobility, walking, or recovery session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Exercise or activity name." },
+        "category": { "type": "string", "enum": ["Walking", "Strength", "Mobility", "Flexibility", "Recovery"], "description": "Activity category." },
+        "durationMin": { "type": "integer", "description": "Session duration in minutes." },
+        "difficulty": { "type": "string", "enum": ["Beginner", "Moderate", "Intense"], "description": "Difficulty rating." },
+        "completed": { "type": "boolean", "description": "Whether the session was completed." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "title", "category", "durationMin", "difficulty", "completed", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Personal AI Coach conversation message.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "sender": { "type": "string", "enum": ["user", "ai"], "description": "Message author role." },
+        "text": { "type": "string", "description": "Message text content." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "sender", "text", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User personal intelligence profile and settings document."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/DailyTask" },
+      "description": "User daily routine tasks and coach action items."
+    },
+    "/users/{userId}/mood_logs/{logId}": {
+      "schema": { "$ref": "#/entities/MoodLog" },
+      "description": "User mood check-ins and reflection journal entries."
+    },
+    "/users/{userId}/activity_logs/{activityId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "User logged exercise and recovery sessions."
+    },
+    "/users/{userId}/chat_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "User conversation history with the Personal AI Coach."
+    }
+  }
+}

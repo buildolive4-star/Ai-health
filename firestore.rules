@@ -1,0 +1,214 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidStringList(listVal, maxLen) {
+      return listVal is list &&
+             listVal.size() <= maxLen &&
+             (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.onboardingCompleted is bool &&
+             data.aiPersonalizationConsent is bool &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             (!('ageGroup' in data) || (data.ageGroup is string && data.ageGroup.size() <= 40)) &&
+             (!('preferredLanguage' in data) || (data.preferredLanguage is string && data.preferredLanguage.size() <= 40)) &&
+             (!('dailyRoutine' in data) || (data.dailyRoutine is string && data.dailyRoutine.size() <= 60)) &&
+             (!('activityLevel' in data) || (data.activityLevel is string && data.activityLevel.size() <= 40)) &&
+             (!('sleepSchedule' in data) || (data.sleepSchedule is string && data.sleepSchedule.size() <= 60)) &&
+             (!('goals' in data) || isValidStringList(data.goals, 10)) &&
+             (!('foodPreferences' in data) || isValidStringList(data.foodPreferences, 10)) &&
+             (!('exercisePreferences' in data) || isValidStringList(data.exercisePreferences, 10)) &&
+             (!('learningStyle' in data) || (data.learningStyle is string && data.learningStyle.size() <= 60)) &&
+             (!('interests' in data) || isValidStringList(data.interests, 10)) &&
+             (!('aiProfileSummary' in data) || (data.aiProfileSummary is string && data.aiProfileSummary.size() <= 1000)) &&
+             (!('darkModeEnabled' in data) || data.darkModeEnabled is bool) &&
+             (!('notificationsEnabled' in data) || data.notificationsEnabled is bool) &&
+             (!('waterTargetMl' in data) || (data.waterTargetMl is int && data.waterTargetMl >= 500 && data.waterTargetMl <= 6000)) &&
+             (!('waterIntakeMl' in data) || (data.waterIntakeMl is int && data.waterIntakeMl >= 0 && data.waterIntakeMl <= 10000));
+    }
+
+    function isValidDailyTask(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.timeSlot is string && data.timeSlot.size() >= 1 && data.timeSlot.size() <= 40 &&
+             data.period in ['Morning', 'Afternoon', 'Evening'] &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.completed is bool &&
+             data.durationMin is int && data.durationMin >= 1 && data.durationMin <= 300;
+    }
+
+    function isValidMoodLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.mood in ['Calm', 'Focused', 'Energized', 'Tired', 'Stressed'] &&
+             data.stressLevel is int && data.stressLevel >= 1 && data.stressLevel <= 10 &&
+             data.energyLevel is int && data.energyLevel >= 1 && data.energyLevel <= 10 &&
+             data.journalNote is string && data.journalNote.size() <= 1000 &&
+             data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 30;
+    }
+
+    function isValidActivityLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.category in ['Walking', 'Strength', 'Mobility', 'Flexibility', 'Recovery'] &&
+             data.durationMin is int && data.durationMin >= 1 && data.durationMin <= 300 &&
+             data.difficulty in ['Beginner', 'Moderate', 'Intense'] &&
+             data.completed is bool;
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.sender in ['user', 'ai'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 8000;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'onboardingCompleted', 'aiPersonalizationConsent', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'ageGroup', 'preferredLanguage',
+                         'dailyRoutine', 'activityLevel', 'sleepSchedule', 'goals',
+                         'foodPreferences', 'exercisePreferences', 'learningStyle', 'interests',
+                         'aiProfileSummary', 'aiPersonalizationConsent', 'onboardingCompleted',
+                         'darkModeEnabled', 'notificationsEnabled', 'waterTargetMl', 'waterIntakeMl',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'email', 'ageGroup', 'preferredLanguage',
+                         'dailyRoutine', 'activityLevel', 'sleepSchedule', 'goals',
+                         'foodPreferences', 'exercisePreferences', 'learningStyle', 'interests',
+                         'aiProfileSummary', 'aiPersonalizationConsent', 'onboardingCompleted',
+                         'darkModeEnabled', 'notificationsEnabled', 'waterTargetMl', 'waterIntakeMl',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /tasks/{taskId} {
+        allow get: if isValidId(userId) && isValidId(taskId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) && isValidId(taskId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'timeSlot', 'period', 'category', 'completed', 'durationMin', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'timeSlot', 'period', 'category', 'completed', 'durationMin', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidDailyTask(incoming(), userId);
+
+        allow update: if isValidId(userId) && isValidId(taskId) &&
+                         isOwner(userId) &&
+                         isValidDailyTask(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'timeSlot', 'period', 'category', 'completed', 'durationMin', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(taskId) && isOwner(userId);
+      }
+
+      match /mood_logs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) && isValidId(logId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'mood', 'stressLevel', 'energyLevel', 'journalNote', 'dateLabel', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'mood', 'stressLevel', 'energyLevel', 'journalNote', 'dateLabel', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidMoodLog(incoming(), userId);
+
+        allow update: if isValidId(userId) && isValidId(logId) &&
+                         isOwner(userId) &&
+                         isValidMoodLog(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['mood', 'stressLevel', 'energyLevel', 'journalNote', 'dateLabel', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(logId) && isOwner(userId);
+      }
+
+      match /activity_logs/{activityId} {
+        allow get: if isValidId(userId) && isValidId(activityId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) && isValidId(activityId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'category', 'durationMin', 'difficulty', 'completed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'category', 'durationMin', 'difficulty', 'completed', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidActivityLog(incoming(), userId);
+
+        allow update: if isValidId(userId) && isValidId(activityId) &&
+                         isOwner(userId) &&
+                         isValidActivityLog(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'durationMin', 'difficulty', 'completed', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(activityId) && isOwner(userId);
+      }
+
+      match /chat_messages/{messageId} {
+        allow get: if isValidId(userId) && isValidId(messageId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) && isValidId(messageId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'sender', 'text', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'sender', 'text', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidChatMessage(incoming(), userId);
+
+        allow update: if false;
+
+        allow delete: if isValidId(userId) && isValidId(messageId) && isOwner(userId);
+      }
+    }
+  }
+}
