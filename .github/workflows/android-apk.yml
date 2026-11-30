@@ -28,11 +28,9 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
 
       - name: Accept Android SDK Licenses
-        run: yes | sdkmanager --licenses || true
+        run: yes | sdkmanager --licenses > /dev/null 2>&1 || true
 
       - name: Set up Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
@@ -59,7 +57,7 @@ jobs:
       - name: Build Debug APK
         run: gradle :app:assembleDebug --no-daemon --stacktrace
 
-      - name: Package Friendly APK Filename
+      - name: Package Debug APK
         run: |
           mkdir -p release-artifacts
           cp app/build/outputs/apk/debug/app-debug.apk release-artifacts/PersonalAI-App-debug.apk
@@ -72,20 +70,26 @@ jobs:
           path: release-artifacts/PersonalAI-App-debug.apk
           retention-days: 90
 
-      - name: Build Release APK (when release keystore secrets exist)
-        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
+      - name: Build Signed Release APK (Optional)
+        id: build_release
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
-          export KEYSTORE_PATH="$PWD/my-upload-key.jks"
-          gradle :app:assembleRelease --no-daemon
-          cp app/build/outputs/apk/release/app-release.apk release-artifacts/PersonalAI-App-release.apk
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
+            export KEYSTORE_PATH="$PWD/my-upload-key.jks"
+            gradle :app:assembleRelease --no-daemon
+            cp app/build/outputs/apk/release/app-release.apk release-artifacts/PersonalAI-App-release.apk
+            echo "built=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No release keystore secret configured; skipping release APK."
+            echo "built=false" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: Upload Release APK (if signed)
-        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
+      - name: Upload Release APK (Optional)
+        if: steps.build_release.outputs.built == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: PersonalAI-App-Release-APK
@@ -103,5 +107,5 @@ jobs:
       - name: Write Download Instructions Summary
         run: |
           echo "### Personal AI APK Build Succeeded" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Download **PersonalAI-App-APK** from the **Artifacts** section below on this workflow run." >> "$GITHUB_STEP_SUMMARY"
+          echo "- Download **PersonalAI-App-APK** from the **Artifacts** section on this workflow run." >> "$GITHUB_STEP_SUMMARY"
           echo "- Unzip and install \`PersonalAI-App-debug.apk\` on your Android device." >> "$GITHUB_STEP_SUMMARY"
