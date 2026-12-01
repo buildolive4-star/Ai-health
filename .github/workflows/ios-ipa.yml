@@ -1,0 +1,88 @@
+name: Build & Download Personal AI iOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ios-ipa:
+    name: Build Personal AI iOS IPA & Web App
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Generate iOS App Icons
+        run: |
+          SRC_ICON="app/src/main/res/drawable/ic_launcher_orb.jpg"
+          if [ -f "$SRC_ICON" ]; then
+            sips -s format png -z 1024 1024 "$SRC_ICON" --out ios/PersonalAI/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+            sips -s format png -z 180 180 "$SRC_ICON" --out ios/WebApp/apple-touch-icon.png
+            sips -s format png -z 512 512 "$SRC_ICON" --out ios/WebApp/icon-512.png
+          else
+            echo "::warning::Source icon not found; removing filename reference from AppIcon Contents.json."
+            printf '{"images":[{"idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}\n' > ios/PersonalAI/Assets.xcassets/AppIcon.appiconset/Contents.json
+          fi
+
+      - name: Install XcodeGen
+        run: HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+
+      - name: Generate Xcode Project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build Unsigned iOS App (arm64)
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project PersonalAI.xcodeproj \
+            -scheme PersonalAI \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package PersonalAI-iOS-unsigned.ipa
+        run: |
+          mkdir -p release-ios/Payload
+          cp -R ios/build/Build/Products/Release-iphoneos/PersonalAI.app release-ios/Payload/
+          (cd release-ios && zip -r PersonalAI-iOS-unsigned.ipa Payload)
+          ls -lh release-ios/PersonalAI-iOS-unsigned.ipa
+
+      - name: Upload Downloadable iOS IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PersonalAI-iOS-IPA
+          path: release-ios/PersonalAI-iOS-unsigned.ipa
+          retention-days: 90
+
+      - name: Upload Downloadable iOS Web App (PWA) Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PersonalAI-iOS-WebApp
+          path: ios/WebApp/
+          retention-days: 90
+
+      - name: Attach iOS IPA to GitHub Release on Tag Push
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-ios/PersonalAI-iOS-unsigned.ipa
+          generate_release_notes: true
+
+      - name: Write iOS Install Instructions Summary
+        run: |
+          echo "### Personal AI iOS Build Succeeded" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Option 1 (iOS IPA):** Download **PersonalAI-iOS-IPA** from **Artifacts**, unzip \`PersonalAI-iOS-unsigned.ipa\`, and install on iPhone using **Sideloadly**, **AltStore**, or **TrollStore** (Apple iOS requires signing before direct install)." >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Option 2 (iPhone Safari Web App):** Download **PersonalAI-iOS-WebApp** or host \`ios/WebApp/\` on GitHub Pages, open in Safari, tap **Share -> Add to Home Screen**." >> "$GITHUB_STEP_SUMMARY"

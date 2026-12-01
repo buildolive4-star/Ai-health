@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Personal AI" />
+  <meta name="theme-color" content="#2563EB" />
+  <title>Personal AI Intelligence</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="splash" class="splash-screen">
+    <div class="orb-stage">
+      <div class="orb-ring outer"></div>
+      <div class="orb-ring inner"></div>
+      <div class="orb-core"></div>
+      <span class="orb-dot dot-a"></span>
+      <span class="orb-dot dot-b"></span>
+    </div>
+    <h1 class="splash-title">Personal AI</h1>
+    <p class="splash-tagline">Your Life. Your Data. Your Personal AI.</p>
+    <div class="splash-loader"><span></span></div>
+  </div>
+
+  <div id="app" class="app-shell">
+    <main id="screen-root" class="screen-root" aria-live="polite"></main>
+
+    <nav class="bottom-dock" aria-label="Main navigation">
+      <button class="dock-btn active" data-tab="home" aria-label="Home">
+        <svg viewBox="0 0 24 24"><path d="M12 3.2 3 10.5V21h6.5v-6h5v6H21V10.5L12 3.2Z"/></svg>
+        <span>Home</span>
+      </button>
+      <button class="dock-btn" data-tab="insights" aria-label="Insights">
+        <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.75V18a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-3.25A7 7 0 0 0 12 2Zm-2 19h4v1h-4v-1Z"/></svg>
+        <span>Insights</span>
+      </button>
+      <button class="dock-btn dock-coach" data-tab="coach" aria-label="AI Coach">
+        <span class="coach-orb-btn">
+          <svg viewBox="0 0 24 24"><path d="M12 2 14.4 8.6 21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2Z"/></svg>
+        </span>
+        <span>AI Coach</span>
+      </button>
+      <button class="dock-btn" data-tab="progress" aria-label="Progress">
+        <svg viewBox="0 0 24 24"><path d="M4 19h16v2H2V3h2v16Zm3-3h3v-6H7v6Zm5 0h3V6h-3v10Zm5 0h3v-9h-3v9Z"/></svg>
+        <span>Progress</span>
+      </button>
+      <button class="dock-btn" data-tab="profile" aria-label="Profile">
+        <svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5Zm0 2c-4.3 0-8 2.2-8 5v2h16v-2c0-2.8-3.7-5-8-5Z"/></svg>
+        <span>Profile</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="modal-root" class="modal-backdrop hidden" role="dialog" aria-modal="true"></div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="./app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>

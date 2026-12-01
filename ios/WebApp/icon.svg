@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E3A8A"/>
+      <stop offset="50%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </linearGradient>
+    <radialGradient id="orb" cx="35%" cy="30%" r="65%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="30%" stop-color="#38BDF8"/>
+      <stop offset="70%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#6D28D9"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#67E8F9"/>
+      <stop offset="50%" stop-color="#C4B5FD"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="174" fill="none" stroke="url(#ring)" stroke-width="10" stroke-dasharray="26 14" opacity="0.85"/>
+  <circle cx="256" cy="256" r="136" fill="none" stroke="#FFFFFF" stroke-width="5" opacity="0.45"/>
+  <circle cx="256" cy="256" r="106" fill="url(#orb)"/>
+  <ellipse cx="222" cy="212" rx="34" ry="20" transform="rotate(-28 222 212)" fill="#FFFFFF" opacity="0.45"/>
+  <circle cx="386" cy="144" r="14" fill="#67E8F9"/>
+  <circle cx="132" cy="364" r="10" fill="#DDD6FE"/>
+</svg>
